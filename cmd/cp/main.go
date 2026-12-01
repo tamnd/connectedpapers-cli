@@ -1,13 +1,14 @@
-// Command cp is a single-binary command line for connectedpapers.
+// Command cp is a single-binary CLI for Connected Papers and Semantic Scholar.
 package main
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/signal"
 	"syscall"
 
-	"github.com/tamnd/any-cli/kit"
+	"github.com/charmbracelet/fang"
 	"github.com/tamnd/connectedpapers-cli/cli"
 )
 
@@ -15,8 +16,15 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// kit builds the command tree from the registry, adds the serve and mcp
-	// surfaces, wraps it in fang for help and completion, and maps the typed
-	// error taxonomy to exit codes. The release ldflags set cli.Version.
-	os.Exit(kit.Run(ctx, cli.NewApp()))
+	root := cli.Root()
+	if err := fang.Execute(ctx, root,
+		fang.WithVersion(cli.Version),
+		fang.WithNotifySignal(os.Interrupt, syscall.SIGTERM),
+	); err != nil {
+		var ee *cli.ExitError
+		if errors.As(err, &ee) {
+			os.Exit(ee.Code)
+		}
+		os.Exit(1)
+	}
 }
